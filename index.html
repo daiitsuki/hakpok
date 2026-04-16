@@ -3,64 +3,135 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>참여코드 조회 시스템</title>
+    <title>참여코드 조회</title>
     <style>
-        body { font-family: 'Pretendard', -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f5f7fa; }
-        .container { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 350px; text-align: center; }
-        h2 { color: #333; margin-bottom: 1.5rem; }
-        input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
-        button { width: 100%; padding: 12px; border: none; border-radius: 6px; background-color: #4A90E2; color: white; font-size: 16px; cursor: pointer; transition: background 0.3s; }
-        button:hover { background-color: #357ABD; }
-        #result { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; word-break: break-all; font-weight: bold; }
-        .success { background-color: #e7f3ff; color: #1c54b2; border: 1px solid #b3d7ff; }
-        .error { background-color: #fff0f0; color: #d32f2f; border: 1px solid #ffcdd2; }
+        body {
+            font-family: 'Pretendard', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 { color: #1a73e8; margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #444; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus { border-color: #1a73e8; outline: none; }
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover { background-color: #1557b0; }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            line-height: 1.6;
+        }
+        .success { background-color: #e8f0fe; color: #1967d2; border: 1px solid #d2e3fc; }
+        .error { background-color: #fce8e6; color: #c5221f; border: 1px solid #fad2cf; }
+        .code-display { font-size: 24px; font-weight: 800; color: #1a73e8; margin-top: 10px; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <h2>참여코드 조회</h2>
-    <input type="text" id="userName" placeholder="홍길동">
-    <input type="text" id="userBirth" placeholder="160101">
-    <button onclick="findCode()">조회하기</button>
+    
+    <div class="input-group">
+        <label for="userName">이름</label>
+        <input type="text" id="userName" placeholder="홍길동">
+    </div>
+    
+    <div class="input-group">
+        <label for="userBirth">생년월일 (6자리)</label>
+        <input type="text" id="userBirth" placeholder="160101" maxlength="6">
+    </div>
+
+    <button onclick="lookupCode()">조회하기</button>
+
     <div id="result"></div>
 </div>
 
 <script>
-    // 이름|생년월일(YYMMDD)|참여코드 데이터를 Base64로 인코딩한 값입니다.
-    const encodedData = "6raM7ZWY7JykfDE2MDIyMnxSSFVIMlUK6rmA7JiI7IqsXDE2MDcxOXw5MkxLWlMK6rmA7LGE7J20fDE2MTEwM3xVWVROS1UK67CV64KY7ZiEfDE2MDUwOXxRQTRQUjUK67CV7IiY7KeEfDE2MDgwMnxRSlBZTlQK67OA6rCA7Z2sfDE2MDIyM3xFR0pIOVoK7ISc7J247ISkfDE2MDEyMHxONkgzWlgK7IaQ7ISc7JykfDE2MDcyOXw5UDZVUjYK7JWI7IaM7JiIfDE2MTAxN3w5QTJEWjUK7J2066+87KeAfDE2MDkxOXwySlRSUkEK7KCV7Iuc7JWEfDE2MDQxMHxBQXk1RUQK7LWc7IaM7ZiEfDE2MTIxNHw1OUNHVlUK6rOg7J2A6rSRfDE2MDMwOHxETDdRTVEK6rmA66+87JiBfDE2MDczMXxDNzlUTEUK67CV7KeA7JiofDE2MDUyNnxKVDg3SkgK67Cx7ISx7Z6ofDE2MDIxOXw4NVo4VEUK7ISx7IKw65OkfDE2MTAyOXxKVVREUVAK7J207LCs66+8fDE2MTExOXxBNUpMRjYK7J6l7KeA7JqwfDE2MDMyN3xOQ1g3RVEK7KCV7KeA7ZiBfDE2MDMzMXw4UkRQUDMK7ZWY7KeA7JqwfDE2MDcyMnxIN0RKOEYK7Z2c7JiI7ISxfDE2MTAyOXxYTEZMWjUK7Zmp7Jyg7KSAfDE2MTIwN3xWUERGNk0=";
+    // 전체 명단 데이터 (수정/추가가 간편합니다)
+    const userData = [
+        { name: "권하윤", birth: "160222", code: "RHUH2U" },
+        { name: "김예슬", birth: "160719", code: "92LKZS" },
+        { name: "김채이", birth: "161103", code: "UYTNKU" },
+        { name: "박나현", birth: "160509", code: "QA4PR5" },
+        { name: "박수진", birth: "160802", code: "QJPYNT" },
+        { name: "변가희", birth: "160223", code: "EGJH9Z" },
+        { name: "서인설", birth: "160120", code: "N6H3ZX" },
+        { name: "손서윤", birth: "160729", code: "9P6UR6" },
+        { name: "안소예", birth: "161017", code: "9A2DZ5" },
+        { name: "이민지", birth: "160919", code: "2JTRRA" },
+        { name: "정시아", birth: "160410", code: "AAY5ED" },
+        { name: "최소현", birth: "161214", code: "59CGVU" },
+        { name: "고은광", birth: "160308", code: "DL7QMQ" },
+        { name: "김민영", birth: "160731", code: "C79TLE" },
+        { name: "박지온", birth: "160526", code: "JT87JH" },
+        { name: "백성휘", birth: "160219", code: "85Z8TE" },
+        { name: "성산들", birth: "161029", code: "JUTDQP" },
+        { name: "이찬민", birth: "161119", code: "A5JLF6" },
+        { name: "장지우", birth: "160327", code: "NCX7EQ" },
+        { name: "정지혁", birth: "160331", code: "8RDPP3" },
+        { name: "하진우", birth: "160722", code: "H7DJ8F" },
+        { name: "한예성", birth: "161029", code: "XLFLZ5" },
+        { name: "홍유준", birth: "161207", code: "VPDF6M" }
+    ];
 
-    function findCode() {
-        const name = document.getElementById('userName').value.trim();
-        const birth = document.getElementById('userBirth').value.trim();
+    function lookupCode() {
+        const nameInput = document.getElementById('userName').value.trim();
+        const birthInput = document.getElementById('userBirth').value.trim();
         const resultDiv = document.getElementById('result');
 
-        if (!name || !birth) {
-            alert("이름과 생년월일을 모두 입력해주세요.");
+        if (!nameInput || !birthInput) {
+            alert('이름과 생년월일을 모두 입력해주세요.');
             return;
         }
 
-        // Base64 디코딩 및 데이터 파싱
-        const decodedData = decodeURIComponent(escape(atob(encodedData)));
-        const rows = decodedData.split('\n');
-        
-        let foundCode = "";
-
-        for (let row of rows) {
-            const [dbName, dbBirth, dbCode] = row.split('|');
-            if (dbName === name && dbBirth === birth) {
-                foundCode = dbCode;
-                break;
-            }
-        }
+        // 입력된 정보와 일치하는 데이터 찾기
+        const user = userData.find(u => u.name === nameInput && u.birth === birthInput);
 
         resultDiv.style.display = 'block';
-        if (foundCode) {
+        if (user) {
             resultDiv.className = 'success';
-            resultDiv.innerHTML = `${name}님의 참여코드:<br><span style="font-size: 20px;">${foundCode}</span>`;
+            resultDiv.innerHTML = `
+                <div><strong>${user.name}</strong> 님의 조회 결과:</div>
+                <div class="code-display">${user.code}</div>
+            `;
         } else {
             resultDiv.className = 'error';
-            resultDiv.innerText = "일치하는 정보가 없습니다.";
+            resultDiv.innerHTML = '일치하는 정보가 없습니다.<br>이름과 생년월일을 다시 확인해주세요.';
         }
     }
 </script>
